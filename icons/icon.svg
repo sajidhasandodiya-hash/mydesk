@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="115%" height="115%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <!-- Background Card -->
+  <rect x="24" y="24" width="464" height="464" rx="104" fill="url(#blueGrad)"/>
+  
+  <!-- Desk/Pad Surface -->
+  <g filter="url(#shadow)">
+    <rect x="76" y="80" width="360" height="352" rx="36" fill="#ffffff"/>
+    
+    <!-- Top Accent Bar -->
+    <path d="M76 116 C76 96 92 80 112 80 L400 80 C420 80 436 96 436 116 L436 144 L76 144 Z" fill="#eff6ff"/>
+    <circle cx="116" cy="112" r="8" fill="#ef4444"/>
+    <circle cx="140" cy="112" r="8" fill="#f59e0b"/>
+    <circle cx="164" cy="112" r="8" fill="#10b981"/>
+    <rect x="200" y="104" width="140" height="16" rx="8" fill="#cbd5e1"/>
+    
+    <!-- Checklist Items -->
+    <!-- Item 1 - Completed -->
+    <rect x="112" y="180" width="32" height="32" rx="8" fill="#22c55e"/>
+    <path d="M120 196 L126 202 L136 190" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <rect x="164" y="188" width="220" height="16" rx="8" fill="#94a3b8"/>
+
+    <!-- Item 2 - In Progress -->
+    <rect x="112" y="240" width="32" height="32" rx="8" fill="#3b82f6"/>
+    <circle cx="128" cy="256" r="6" fill="#ffffff"/>
+    <rect x="164" y="248" width="180" height="16" rx="8" fill="#334155"/>
+
+    <!-- Item 3 - Pending -->
+    <rect x="112" y="300" width="32" height="32" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+    <rect x="164" y="308" width="140" height="16" rx="8" fill="#64748b"/>
+    
+    <!-- Bottom Stats Bar -->
+    <rect x="112" y="364" width="80" height="28" rx="14" fill="#eff6ff"/>
+    <rect x="126" y="374" width="52" height="8" rx="4" fill="#3b82f6"/>
+    <rect x="204" y="364" width="100" height="28" rx="14" fill="#f0fdf4"/>
+    <rect x="218" y="374" width="72" height="8" rx="4" fill="#22c55e"/>
+  </g>
+</svg>
