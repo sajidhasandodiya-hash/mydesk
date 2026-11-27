@@ -7,6 +7,7 @@
 import { store } from './store.js';
 import { GoogleService } from './google.js';
 import { GitHubService } from './github.js';
+import { SupabaseService } from './supabase.js';
 import { DB } from './db.js';
 
 class SyncEngine {
@@ -58,7 +59,7 @@ class SyncEngine {
   }
 
   isConfigured() {
-    return GitHubService.isConfigured() || !!store.state.settings.googleClientId;
+    return SupabaseService.isConfigured() || GitHubService.isConfigured() || !!store.state.settings.googleClientId;
   }
 
   triggerDebouncedSync(delayMs = 3000) {
@@ -84,24 +85,32 @@ class SyncEngine {
       return;
     }
 
-    // GitHub takes priority when configured; Google remains the fallback.
-    const useGitHub = GitHubService.isConfigured();
-    const useGoogle = !useGitHub && !!store.state.settings.googleClientId;
-    if (!useGitHub && !useGoogle) {
+    // One provider at a time: Supabase > GitHub > Google.
+    const useSupabase = SupabaseService.isConfigured();
+    const useGitHub = !useSupabase && GitHubService.isConfigured();
+    const useGoogle = !useSupabase && !useGitHub && !!store.state.settings.googleClientId;
+    if (!useSupabase && !useGitHub && !useGoogle) {
       this.updateStatus('idle', 'Sync not configured');
       return;
     }
 
     try {
       this.isSyncing = true;
-      this.updateStatus('syncing', useGitHub ? 'Connecting to GitHub...' : 'Connecting to Google Drive...');
+      this.updateStatus('syncing', useSupabase ? 'Connecting to Supabase...' : (useGitHub ? 'Connecting to GitHub...' : 'Connecting to Google Drive...'));
 
       const localPackage = store.exportDataPackage();
       let remotePackage = null;
       let writeRemote;
       let isFirstSync = false;
 
-      if (useGitHub) {
+      if (useSupabase) {
+        remotePackage = await SupabaseService.read();
+        if (!remotePackage) {
+          await SupabaseService.write(localPackage);
+          isFirstSync = true;
+        }
+        writeRemote = (pkg) => SupabaseService.write(pkg);
+      } else if (useGitHub) {
         if (!store.state.settings.githubGistId) {
           const gistId = await GitHubService.createGist(localPackage);
           await store.saveGitHubGistId(gistId);
@@ -173,7 +182,7 @@ class SyncEngine {
       console.error('Sync failed:', err);
       const isAuthError = err.message?.includes('token') || err.message?.includes('401') || err.message?.includes('Session expired') || err.message?.includes('Bad credentials');
       const errorMsg = isAuthError
-        ? (useGitHub ? 'GitHub token rejected. Check the token and its gist scope.' : 'Google session expired. Please Reconnect.')
+        ? (useSupabase ? 'Supabase key rejected. Check the URL and anon key.' : (useGitHub ? 'GitHub token rejected. Check the token and its gist scope.' : 'Google session expired. Please Reconnect.'))
         : (err.message || 'Sync error');
       this.updateStatus('error', errorMsg);
       throw err;

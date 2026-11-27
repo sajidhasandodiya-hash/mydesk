@@ -8,6 +8,7 @@
 import { store } from '../store.js';
 import { GoogleService } from '../google.js';
 import { GitHubService } from '../github.js';
+import { SupabaseService } from '../supabase.js';
 import { syncEngine } from '../sync.js';
 import { Modal, Toast } from './modal.js';
 
@@ -20,6 +21,7 @@ export const SettingsModule = {
 
     const isConnected = GoogleService.isSignedIn();
     const ghConnected = GitHubService.isConfigured();
+    const sbConnected = SupabaseService.isConfigured();
     const user = GoogleService.getUser();
     const userEmail = user?.email || settings.userEmail || (isConnected ? 'Connected' : 'Not Connected');
 
@@ -35,14 +37,82 @@ export const SettingsModule = {
         </div>
       </div>
 
-      <!-- SECTION 1: GITHUB CONNECTION -->
+      <!-- SECTION 1: SUPABASE CONNECTION -->
+      <div class="card settings-section">
+        <div class="settings-section-header">
+          <div class="section-icon-badge">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"></path><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"></path></svg>
+          </div>
+          <div>
+            <h2 class="section-title">1. Supabase Database Sync</h2>
+            <p class="section-subtitle">Your own free cloud database. One setup, then automatic sync between all devices.</p>
+          </div>
+        </div>
+
+        <div class="settings-content">
+          <div class="form-group">
+            <label class="form-label" for="supabase-url-input">Project URL</label>
+            <input type="text" id="supabase-url-input" class="input font-mono text-sm" placeholder="https://xxxxxxxx.supabase.co" value="${this.escape(settings.supabaseUrl)}" />
+          </div>
+
+          <div class="form-group mt-3">
+            <label class="form-label" for="supabase-key-input">Anon / public key</label>
+            <input type="password" id="supabase-key-input" class="input font-mono text-sm" placeholder="eyJhbGci..." value="${this.escape(settings.supabaseKey)}" />
+            <small class="form-help">Found in Supabase → Project Settings → API. This key is safe to paste here.</small>
+          </div>
+
+          <div class="form-group mt-3">
+            <label class="form-label" for="supabase-room-input">Sync Code</label>
+            <div class="d-flex gap-2">
+              <input type="text" id="supabase-room-input" class="input flex-1 font-mono text-sm" placeholder="Leave blank — generated automatically" value="${this.escape(settings.supabaseRoom)}" />
+              <button type="button" class="btn btn-subtle" id="supabase-copy-room-btn" ${settings.supabaseRoom ? '' : 'disabled'}>Copy Code</button>
+            </div>
+            <small class="form-help">First device: leave blank. Second device: paste the same code to share the same data.</small>
+          </div>
+
+          <div class="status-summary-box ${sbConnected ? 'status-box-connected' : 'status-box-disconnected'} mt-3">
+            <div class="status-indicator-dot ${sbConnected ? 'dot-active' : 'dot-inactive'}"></div>
+            <div class="status-summary-text">
+              <div class="status-main-label"><strong>Status:</strong> ${sbConnected ? 'Supabase sync active' : (settings.supabaseUrl ? 'Key and sync code needed' : 'Setup required')}</div>
+              <div class="status-sub-label">Last Sync: <strong>${formattedSyncTime}</strong></div>
+            </div>
+          </div>
+
+          <div class="btn-group mt-3 flex-wrap">
+            <button type="button" class="btn btn-primary" id="supabase-connect-btn">Connect Supabase</button>
+          </div>
+
+          <details class="guide-details mt-4">
+            <summary class="guide-summary">One-time setup (5 minutes)</summary>
+            <div class="guide-body">
+              <ol class="guide-steps">
+                <li>Create a free project at <a href="https://supabase.com/dashboard/new" target="_blank" rel="noopener noreferrer">supabase.com</a>.</li>
+                <li>Open <strong>SQL Editor</strong> → <strong>New query</strong>, paste the SQL below, click <strong>Run</strong>:</li>
+              </ol>
+              <pre class="code-copy-row"><code>create table if not exists public.mydesk (
+  id text primary key,
+  data jsonb not null
+);
+alter table public.mydesk disable row level security;
+grant all on public.mydesk to anon;</code></pre>
+              <ol class="guide-steps" start="3">
+                <li>Open <strong>Project Settings → API</strong>. Copy the <strong>Project URL</strong> and <strong>anon key</strong> into the fields above.</li>
+                <li>Click <strong>Connect Supabase</strong>. A Sync Code appears — copy it.</li>
+                <li>On your other device, paste the <strong>same URL, key and Sync Code</strong>, then <strong>Connect Supabase</strong>.</li>
+              </ol>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- SECTION 2: GITHUB CONNECTION -->
       <div class="card settings-section">
         <div class="settings-section-header">
           <div class="section-icon-badge">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2.2c-3.2.7-3.88-1.54-3.88-1.54-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.78 1.19 1.78 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.68 5.38-5.24 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"></path></svg>
           </div>
           <div>
-            <h2 class="section-title">1. GitHub Sync (Easy)</h2>
+            <h2 class="section-title">2. GitHub Sync</h2>
             <p class="section-subtitle">Automatic sync between your laptop and phone using a private GitHub gist. No Google account needed.</p>
           </div>
         </div>
@@ -100,7 +170,7 @@ export const SettingsModule = {
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path></svg>
           </div>
           <div>
-            <h2 class="section-title">2. Google Drive Cloud Sync (Advanced)</h2>
+            <h2 class="section-title">3. Google Drive Cloud Sync</h2>
             <p class="section-subtitle">Synchronize tasks, notes, files, and links automatically between your Windows PC and Android phone.</p>
           </div>
         </div>
@@ -217,7 +287,7 @@ export const SettingsModule = {
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
           </div>
           <div>
-            <h2 class="section-title">3. Category Manager</h2>
+            <h2 class="section-title">4. Category Manager</h2>
             <p class="section-subtitle">Categories are stored with persistent internal IDs and shared across tasks, files, links, projects, and notes.</p>
           </div>
         </div>
@@ -271,7 +341,7 @@ export const SettingsModule = {
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
           </div>
           <div>
-            <h2 class="section-title">4. Data & Backups</h2>
+            <h2 class="section-title">5. Data & Backups</h2>
             <p class="section-subtitle">Export manual JSON backups, restore files, or recover previous versions from Google Drive.</p>
           </div>
         </div>
@@ -324,6 +394,42 @@ export const SettingsModule = {
       };
     }
 
+    // Supabase sync controls
+    const sbConnectBtn = container.querySelector('#supabase-connect-btn');
+    sbConnectBtn.onclick = async () => {
+      const url = container.querySelector('#supabase-url-input').value.trim();
+      const key = container.querySelector('#supabase-key-input').value.trim();
+      const room = container.querySelector('#supabase-room-input').value.trim();
+      if (!url || !key) {
+        Toast.show('Enter the Project URL and anon key first', 'warning');
+        return;
+      }
+      try {
+        sbConnectBtn.disabled = true;
+        sbConnectBtn.textContent = 'Connecting...';
+        await SupabaseService.verify(url, key);
+        await store.saveSupabaseConfig(url, key, room);
+        const finalRoom = room || await SupabaseService.createRoom(store.exportDataPackage());
+        Toast.show(`Connected! Sync Code: ${finalRoom} — copy it to your other device`, 'success');
+        await store.setLastSyncTime(null);
+        await syncEngine.sync(true);
+        this.render(container);
+      } catch (err) {
+        Toast.show(`Supabase connection failed: ${err.message}`, 'error');
+      } finally {
+        sbConnectBtn.disabled = false;
+        sbConnectBtn.textContent = 'Connect Supabase';
+      }
+    };
+
+    const sbCopyBtn = container.querySelector('#supabase-copy-room-btn');
+    sbCopyBtn.onclick = () => {
+      navigator.clipboard.writeText(settings.supabaseRoom).then(() => {
+        sbCopyBtn.textContent = 'Copied!';
+        setTimeout(() => sbCopyBtn.textContent = 'Copy Code', 2000);
+      }).catch(() => Toast.show('Could not copy — select the code manually', 'warning'));
+    };
+
     // GitHub sync controls
     container.querySelector('#save-github-token-btn').onclick = async () => {
       const val = container.querySelector('#github-token-input').value.trim();
@@ -361,6 +467,7 @@ export const SettingsModule = {
         } else {
           Toast.show('Connected to GitHub sync', 'success');
         }
+        await store.setLastSyncTime(null);
         await syncEngine.sync(true);
         this.render(container);
       } catch (err) {
@@ -473,7 +580,10 @@ export const SettingsModule = {
         try {
           testSyncBtn.disabled = true;
           testSyncBtn.textContent = 'Testing...';
-          if (settings.githubToken) {
+          if (settings.supabaseUrl && settings.supabaseKey) {
+            await SupabaseService.verify(settings.supabaseUrl, settings.supabaseKey);
+            Toast.show('Connection OK! Supabase table is reachable.', 'success');
+          } else if (settings.githubToken) {
             const login = await GitHubService.verify();
             Toast.show(`Connection OK! GitHub user ${login}`, 'success');
           } else {

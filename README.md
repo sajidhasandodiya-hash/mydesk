@@ -88,7 +88,32 @@ desk/
 
 ---
 
-### Step 1b (Easiest): Sync with GitHub instead of Google
+### Step 1a: Sync with Supabase (recommended)
+
+Skip Steps 2–3 below if you use this. Setup is one time, about 5 minutes.
+
+1. Create a free project at [supabase.com/dashboard/new](https://supabase.com/dashboard/new).
+2. In **SQL Editor → New query**, paste and **Run** this:
+
+   ```sql
+   create table if not exists public.mydesk (
+     id text primary key,
+     data jsonb not null
+   );
+   alter table public.mydesk disable row level security;
+   grant all on public.mydesk to anon;
+   ```
+
+3. In **Project Settings → API**, copy the **Project URL** and the **anon key**.
+4. On your laptop, open MyDesk → **Settings → Supabase Database Sync** → paste both → **Connect Supabase**.
+5. The app creates a **Sync Code** — click **Copy Code**.
+6. On your phone, open the same MyDesk URL → Settings → paste the **same URL, key and Sync Code** → **Connect Supabase**.
+
+Both devices now sync automatically. Your data sits in your own Supabase table.
+
+---
+
+### Step 1b (alternative): Sync with GitHub instead of Supabase
 
 Skip Steps 2–3 below if you use this. It takes about 2 minutes and needs no Google account.
 

@@ -27,6 +27,9 @@ class AppStore {
         googleClientId: '',
         githubToken: '',
         githubGistId: '',
+        supabaseUrl: '',
+        supabaseKey: '',
+        supabaseRoom: '',
         userEmail: '',
         lastSyncTime: null,
         autoSync: true,
@@ -90,12 +93,18 @@ class AppStore {
     const clientId = await DB.getSetting('googleClientId', '');
     const githubToken = await DB.getSetting('githubToken', '');
     const githubGistId = await DB.getSetting('githubGistId', '');
+    const supabaseUrl = await DB.getSetting('supabaseUrl', '');
+    const supabaseKey = await DB.getSetting('supabaseKey', '');
+    const supabaseRoom = await DB.getSetting('supabaseRoom', '');
     const userEmail = await DB.getSetting('userEmail', '');
     const lastSyncTime = await DB.getSetting('lastSyncTime', null);
 
     this.state.settings.googleClientId = clientId || '';
     this.state.settings.githubToken = githubToken || '';
     this.state.settings.githubGistId = githubGistId || '';
+    this.state.settings.supabaseUrl = supabaseUrl || '';
+    this.state.settings.supabaseKey = supabaseKey || '';
+    this.state.settings.supabaseRoom = supabaseRoom || '';
     this.state.settings.userEmail = userEmail || '';
     this.state.settings.lastSyncTime = lastSyncTime || null;
 
@@ -594,6 +603,19 @@ class AppStore {
     this.state.settings.googleClientId = clientId.trim();
     await DB.setSetting('googleClientId', this.state.settings.googleClientId);
     this.notify('settings_updated', this.state.settings);
+  }
+
+  async saveSupabaseConfig(url, key, room) {
+    const s = this.state.settings;
+    s.supabaseUrl = (url || s.supabaseUrl).trim();
+    s.supabaseKey = (key || s.supabaseKey).trim();
+    s.supabaseRoom = (room || s.supabaseRoom).trim();
+    await Promise.all([
+      DB.setSetting('supabaseUrl', s.supabaseUrl),
+      DB.setSetting('supabaseKey', s.supabaseKey),
+      DB.setSetting('supabaseRoom', s.supabaseRoom)
+    ]);
+    this.notify('settings_updated', s);
   }
 
   async saveGitHubToken(token) {

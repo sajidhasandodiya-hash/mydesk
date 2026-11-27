@@ -1,5 +1,5 @@
 // MyDesk Service Worker - Offline Cache & PWA Support
-const CACHE_NAME = 'mydesk-cache-v1.0.1';
+const CACHE_NAME = 'mydesk-cache-v1.0.2';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -14,6 +14,7 @@ const ASSETS_TO_CACHE = [
   './js/store.js',
   './js/google.js',
   './js/github.js',
+  './js/supabase.js',
   './js/sync.js',
   './js/ui/dashboard.js',
   './js/ui/tasks.js',
@@ -59,7 +60,8 @@ self.addEventListener('fetch', (event) => {
     url.hostname.includes('googleapis.com') ||
     url.hostname.includes('accounts.google.com') ||
     url.hostname.includes('googleusercontent.com') ||
-    url.hostname === 'api.github.com'
+    url.hostname === 'api.github.com' ||
+    url.hostname.endsWith('.supabase.co')
   ) {
     return; // allow browser network request directly
   }

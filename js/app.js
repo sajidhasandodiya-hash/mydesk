@@ -6,6 +6,7 @@
 import { store } from './store.js';
 import { GoogleService } from './google.js';
 import { GitHubService } from './github.js';
+import { SupabaseService } from './supabase.js';
 import { syncEngine } from './sync.js';
 import { Modal, Toast } from './ui/modal.js';
 import { DashboardView } from './ui/dashboard.js';
@@ -49,7 +50,7 @@ class AppController {
         this.updateSyncBadge();
       });
     }
-    if (GitHubService.isConfigured() || clientId) {
+    if (SupabaseService.isConfigured() || GitHubService.isConfigured() || clientId) {
       if (navigator.onLine) {
         syncEngine.sync().catch(err => console.log('Initial sync notice:', err.message));
       }
