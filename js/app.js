@@ -4,8 +4,6 @@
  */
 
 import { store } from './store.js';
-import { GoogleService } from './google.js';
-import { GitHubService } from './github.js';
 import { SupabaseService } from './supabase.js';
 import { syncEngine } from './sync.js';
 import { Modal, Toast } from './ui/modal.js';
@@ -42,18 +40,9 @@ class AppController {
       if (installBtn) installBtn.classList.remove('hidden');
     });
 
-    // 5. Initialize sync in background if configured
-    const clientId = store.state.settings.googleClientId;
-    if (clientId) {
-      GoogleService.init(clientId, (token, user) => {
-        if (user?.email) store.saveUserEmail(user.email);
-        this.updateSyncBadge();
-      });
-    }
-    if (SupabaseService.isConfigured() || GitHubService.isConfigured() || clientId) {
-      if (navigator.onLine) {
-        syncEngine.sync().catch(err => console.log('Initial sync notice:', err.message));
-      }
+    // 5. Initial sync if signed in
+    if (SupabaseService.isConfigured() && navigator.onLine) {
+      syncEngine.sync().catch(err => console.log('Initial sync notice:', err.message));
     }
 
     // 6. Bind UI components
@@ -77,12 +66,7 @@ class AppController {
     
     // Initial route handling
     if (!window.location.hash) {
-      if (!clientId) {
-        // First-time non-technical user welcome: start at dashboard with a helpful banner or settings
-        window.location.hash = '#dashboard';
-      } else {
-        window.location.hash = '#dashboard';
-      }
+      window.location.hash = '#dashboard';
     } else {
       this.handleHashChange();
     }
@@ -300,18 +284,17 @@ class AppController {
 
   updateSyncBadge() {
     const syncState = store.state.syncState;
-    const clientId = store.state.settings.googleClientId;
-    const isConnected = GoogleService.isSignedIn();
+    const isConnected = SupabaseService.isConfigured();
 
     const indicatorDots = document.querySelectorAll('.sync-status-dot');
     const statusLabels = document.querySelectorAll('.sync-status-label');
 
     let dotClass = 'dot-idle';
-    let text = 'Drive Not Configured';
+    let text = 'Cloud Not Configured';
 
-    if (!clientId) {
+    if (!isConnected) {
       dotClass = 'dot-idle';
-      text = 'Setup Google Drive';
+      text = 'Setup Cloud Sync';
     } else if (!navigator.onLine) {
       dotClass = 'dot-offline';
       text = 'Offline';
@@ -321,12 +304,9 @@ class AppController {
     } else if (syncState.status === 'error') {
       dotClass = 'dot-error';
       text = 'Sync Action Needed';
-    } else if (isConnected) {
-      dotClass = 'dot-synced';
-      text = 'Synced with Drive';
     } else {
-      dotClass = 'dot-idle';
-      text = 'Sign In to Sync';
+      dotClass = 'dot-synced';
+      text = 'Cloud Sync On';
     }
 
     indicatorDots.forEach(dot => {

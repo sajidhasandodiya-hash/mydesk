@@ -1,5 +1,5 @@
 // MyDesk Service Worker - Offline Cache & PWA Support
-const CACHE_NAME = 'mydesk-cache-v1.0.2';
+const CACHE_NAME = 'mydesk-cache-v1.0.3';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -12,8 +12,6 @@ const ASSETS_TO_CACHE = [
   './js/app.js',
   './js/db.js',
   './js/store.js',
-  './js/google.js',
-  './js/github.js',
   './js/supabase.js',
   './js/sync.js',
   './js/ui/dashboard.js',
@@ -55,14 +53,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Always bypass cache for Google Identity and Google Drive API endpoints
-  if (
-    url.hostname.includes('googleapis.com') ||
-    url.hostname.includes('accounts.google.com') ||
-    url.hostname.includes('googleusercontent.com') ||
-    url.hostname === 'api.github.com' ||
-    url.hostname.endsWith('.supabase.co')
-  ) {
+  // Always bypass cache for Supabase API requests
+  if (url.hostname.endsWith('.supabase.co')) {
     return; // allow browser network request directly
   }
 

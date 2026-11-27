@@ -1,7 +1,7 @@
 {
   "name": "MyDesk",
   "short_name": "MyDesk",
-  "description": "Personal Productivity App with Google Drive Sync",
+  "description": "Personal Productivity App with private cloud sync",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

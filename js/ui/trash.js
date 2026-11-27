@@ -72,7 +72,7 @@ export const TrashModule = {
       emptyBtn.onclick = () => {
         Modal.confirm({
           title: 'Empty Entire Trash?',
-          message: 'All items currently in the trash will be permanently deleted from local storage and Google Drive. This cannot be undone.',
+          message: 'All items currently in the trash will be permanently deleted and synced. This cannot be undone.',
           confirmText: 'Empty Trash',
           confirmDanger: true,
           onConfirm: async () => {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <meta name="description" content="MyDesk - Minimal, Fast, Offline-First Personal Productivity App with GitHub and Google Drive Sync" />
+  <meta name="description" content="MyDesk - Minimal, Fast, Offline-First Personal Productivity App with private cloud sync" />
   <meta name="theme-color" content="#2563eb" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -15,9 +15,6 @@
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="stylesheet" href="styles.css" />
-
-  <!-- Google Identity Services client script -->
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
   <div class="app-container">
@@ -53,9 +50,9 @@
           Install App
         </button>
 
-        <button type="button" class="sync-status-pill sync-trigger-btn" title="Click to view Google Drive Sync Settings">
+        <button type="button" class="sync-status-pill sync-trigger-btn" title="Click to view Cloud Sync Settings">
           <span class="sync-status-dot dot-idle"></span>
-          <span class="sync-status-label">Setup Drive</span>
+          <span class="sync-status-label">Setup Cloud Sync</span>
         </button>
 
         <!-- Mobile More Menu Trigger -->
@@ -118,7 +115,7 @@
         <div class="sidebar-bottom-widget sync-trigger-btn">
           <div class="widget-row">
             <span class="sync-status-dot dot-idle"></span>
-            <span class="sync-status-label font-medium text-xs">Drive Not Configured</span>
+            <span class="sync-status-label font-medium text-xs">Cloud Not Configured</span>
           </div>
           <div class="widget-sub text-xs">Click to configure sync</div>
         </div>

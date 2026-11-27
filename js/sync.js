@@ -1,24 +1,16 @@
 /**
- * MyDesk - Google Drive Synchronisation Engine
+ * MyDesk - Supabase Synchronisation Engine
  * Performs 3-way record-level merges, detects concurrent edit conflicts,
- * manages Drive backups, and handles offline queue & auto-sync.
+ * and handles offline queue & auto-sync.
  */
 
 import { store } from './store.js';
-import { GoogleService } from './google.js';
-import { GitHubService } from './github.js';
 import { SupabaseService } from './supabase.js';
-import { DB } from './db.js';
 
 class SyncEngine {
   constructor() {
     this.isSyncing = false;
     this.syncTimeout = null;
-    this.folders = {
-      myDeskFolderId: null,
-      backupsFolderId: null,
-      dataFileId: null
-    };
 
     // Auto-sync intervals & event listeners
     this.initListeners();
@@ -59,7 +51,7 @@ class SyncEngine {
   }
 
   isConfigured() {
-    return SupabaseService.isConfigured() || GitHubService.isConfigured() || !!store.state.settings.googleClientId;
+    return SupabaseService.isConfigured();
   }
 
   triggerDebouncedSync(delayMs = 3000) {
@@ -85,63 +77,22 @@ class SyncEngine {
       return;
     }
 
-    // One provider at a time: Supabase > GitHub > Google.
-    const useSupabase = SupabaseService.isConfigured();
-    const useGitHub = !useSupabase && GitHubService.isConfigured();
-    const useGoogle = !useSupabase && !useGitHub && !!store.state.settings.googleClientId;
-    if (!useSupabase && !useGitHub && !useGoogle) {
+    if (!SupabaseService.isConfigured()) {
       this.updateStatus('idle', 'Sync not configured');
       return;
     }
 
     try {
       this.isSyncing = true;
-      this.updateStatus('syncing', useSupabase ? 'Connecting to Supabase...' : (useGitHub ? 'Connecting to GitHub...' : 'Connecting to Google Drive...'));
+      this.updateStatus('syncing', 'Connecting to Supabase...');
 
       const localPackage = store.exportDataPackage();
-      let remotePackage = null;
-      let writeRemote;
+      let remotePackage = await SupabaseService.read();
       let isFirstSync = false;
 
-      if (useSupabase) {
-        remotePackage = await SupabaseService.read();
-        if (!remotePackage) {
-          await SupabaseService.write(localPackage);
-          isFirstSync = true;
-        }
-        writeRemote = (pkg) => SupabaseService.write(pkg);
-      } else if (useGitHub) {
-        if (!store.state.settings.githubGistId) {
-          const gistId = await GitHubService.createGist(localPackage);
-          await store.saveGitHubGistId(gistId);
-          isFirstSync = true;
-        } else {
-          remotePackage = await GitHubService.readGist();
-        }
-        writeRemote = (pkg) => GitHubService.writeGist(pkg);
-      } else {
-        await GoogleService.getValidToken();
-
-        if (!this.folders.myDeskFolderId) {
-          this.folders.myDeskFolderId = await GoogleService.findOrCreateFolder('MyDesk');
-        }
-        if (!this.folders.backupsFolderId) {
-          this.folders.backupsFolderId = await GoogleService.findOrCreateFolder('Backups', this.folders.myDeskFolderId);
-        }
-
-        const remoteFile = await GoogleService.findFile('MyDesk_Data.json', this.folders.myDeskFolderId);
-        if (!remoteFile) {
-          this.updateStatus('syncing', 'Uploading initial data to Google Drive...');
-          const createdFile = await GoogleService.createFile('MyDesk_Data.json', this.folders.myDeskFolderId, localPackage);
-          this.folders.dataFileId = createdFile.id;
-          await this.createRemoteBackup(localPackage);
-          isFirstSync = true;
-        } else {
-          this.folders.dataFileId = remoteFile.id;
-          this.updateStatus('syncing', 'Checking for remote updates...');
-          remotePackage = await GoogleService.readFileContent(remoteFile.id);
-        }
-        writeRemote = (pkg) => GoogleService.updateFileContent(this.folders.dataFileId, pkg);
+      if (!remotePackage) {
+        await SupabaseService.write(localPackage);
+        isFirstSync = true;
       }
 
       if (isFirstSync) {
@@ -156,8 +107,7 @@ class SyncEngine {
 
       if (mergeResult.hasChanges || mergeResult.conflictCount > 0) {
         this.updateStatus('syncing', 'Uploading merged data...');
-        await writeRemote(mergeResult.mergedPackage);
-        if (useGoogle) await this.createRemoteBackup(mergeResult.mergedPackage);
+        await SupabaseService.write(mergeResult.mergedPackage);
       }
 
       await store.setLastSyncTime(new Date().toISOString());
@@ -180,10 +130,8 @@ class SyncEngine {
       };
     } catch (err) {
       console.error('Sync failed:', err);
-      const isAuthError = err.message?.includes('token') || err.message?.includes('401') || err.message?.includes('Session expired') || err.message?.includes('Bad credentials');
-      const errorMsg = isAuthError
-        ? (useSupabase ? 'Supabase key rejected. Check the URL and anon key.' : (useGitHub ? 'GitHub token rejected. Check the token and its gist scope.' : 'Google session expired. Please Reconnect.'))
-        : (err.message || 'Sync error');
+      const isAuthError = err.message?.includes('401') || err.message?.toLowerCase().includes('session expired');
+      const errorMsg = isAuthError ? 'Supabase sign-in expired. Please sign in again.' : (err.message || 'Sync error');
       this.updateStatus('error', errorMsg);
       throw err;
     } finally {
@@ -334,43 +282,6 @@ class SyncEngine {
     return merged.sort((a, b) => (a.order || 0) - (b.order || 0));
   }
 
-  /**
-   * Saves a versioned backup snapshot into Drive's Backups folder (keeping last 10).
-   */
-  async createRemoteBackup(dataObj) {
-    try {
-      const now = new Date();
-      const pad = (n) => String(n).padStart(2, '0');
-      const timestamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-      const backupName = `MyDesk_Backup_${timestamp}.json`;
-
-      await GoogleService.createFile(backupName, this.folders.backupsFolderId, dataObj);
-      // Prune older backups
-      await GoogleService.pruneBackups(this.folders.backupsFolderId, 10);
-    } catch (err) {
-      console.warn('Backup creation notice:', err);
-    }
-  }
-
-  /**
-   * Fetches list of available Drive backups for restore in Settings.
-   */
-  async getDriveBackups() {
-    if (!this.folders.backupsFolderId) {
-      this.folders.backupsFolderId = await GoogleService.findOrCreateFolder('Backups', this.folders.myDeskFolderId);
-    }
-    return await GoogleService.listBackups(this.folders.backupsFolderId);
-  }
-
-  /**
-   * Restores a specific backup from Google Drive.
-   */
-  async restoreDriveBackup(fileId) {
-    const backupData = await GoogleService.readFileContent(fileId);
-    await store.importDataPackage(backupData);
-    await this.sync();
-    return true;
-  }
 }
 
 export const syncEngine = new SyncEngine();

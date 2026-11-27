@@ -1,7 +1,6 @@
 /**
- * MyDesk - Google Drive File Manager (Personal Register)
- * Keeps a fast, searchable index of your important Google Drive documents, sheets, and folders
- * with 1-click direct opening in Google Drive.
+ * MyDesk - File Register
+ * Keeps a fast, searchable index of your important file links with 1-click opening.
  */
 
 import { store } from '../store.js';
@@ -19,7 +18,7 @@ export const FilesModule = {
       <div class="view-header">
         <div>
           <h1 class="view-title">File Register</h1>
-          <p class="view-subtitle">Quick-access index for your Google Drive files and folders.</p>
+          <p class="view-subtitle">Quick-access index for your important files and folders.</p>
         </div>
         <div>
           <button type="button" class="btn btn-primary" id="add-file-btn">
@@ -33,7 +32,7 @@ export const FilesModule = {
       <div class="info-alert">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="info-icon"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
         <div class="info-text">
-          <strong>Private Drive Register:</strong> Using the recommended privacy-safe <code>drive.file</code> scope, MyDesk does not scan your entire Drive. Save links here to access your documents instantly from any device.
+          <strong>Private file register:</strong> MyDesk stores only the links you add here. It does not connect to or scan your Drive.
         </div>
       </div>
 

@@ -24,13 +24,11 @@ class AppStore {
       projects: [],
       notes: [],
       settings: {
-        googleClientId: '',
-        githubToken: '',
-        githubGistId: '',
         supabaseUrl: '',
         supabaseKey: '',
-        supabaseRoom: '',
-        userEmail: '',
+        supabaseEmail: '',
+        supabaseToken: '',
+        supabaseRefreshToken: '',
         lastSyncTime: null,
         autoSync: true,
         deviceId: this.getOrCreateDeviceId()
@@ -90,22 +88,18 @@ class AppStore {
     await DB.getDB();
 
     // Load Settings
-    const clientId = await DB.getSetting('googleClientId', '');
-    const githubToken = await DB.getSetting('githubToken', '');
-    const githubGistId = await DB.getSetting('githubGistId', '');
     const supabaseUrl = await DB.getSetting('supabaseUrl', '');
     const supabaseKey = await DB.getSetting('supabaseKey', '');
-    const supabaseRoom = await DB.getSetting('supabaseRoom', '');
-    const userEmail = await DB.getSetting('userEmail', '');
+    const supabaseEmail = await DB.getSetting('supabaseEmail', '');
+    const supabaseToken = await DB.getSetting('supabaseToken', '');
+    const supabaseRefreshToken = await DB.getSetting('supabaseRefreshToken', '');
     const lastSyncTime = await DB.getSetting('lastSyncTime', null);
 
-    this.state.settings.googleClientId = clientId || '';
-    this.state.settings.githubToken = githubToken || '';
-    this.state.settings.githubGistId = githubGistId || '';
     this.state.settings.supabaseUrl = supabaseUrl || '';
     this.state.settings.supabaseKey = supabaseKey || '';
-    this.state.settings.supabaseRoom = supabaseRoom || '';
-    this.state.settings.userEmail = userEmail || '';
+    this.state.settings.supabaseEmail = supabaseEmail || '';
+    this.state.settings.supabaseToken = supabaseToken || '';
+    this.state.settings.supabaseRefreshToken = supabaseRefreshToken || '';
     this.state.settings.lastSyncTime = lastSyncTime || null;
 
     // Load Records
@@ -599,41 +593,30 @@ class AppStore {
 
   // --- Settings & Metadata ---
 
-  async saveGoogleClientId(clientId) {
-    this.state.settings.googleClientId = clientId.trim();
-    await DB.setSetting('googleClientId', this.state.settings.googleClientId);
-    this.notify('settings_updated', this.state.settings);
-  }
-
-  async saveSupabaseConfig(url, key, room) {
+  async saveSupabaseConfig(url, key, email, token, refreshToken) {
     const s = this.state.settings;
     s.supabaseUrl = (url || s.supabaseUrl).trim();
     s.supabaseKey = (key || s.supabaseKey).trim();
-    s.supabaseRoom = (room || s.supabaseRoom).trim();
+    s.supabaseEmail = (email || s.supabaseEmail).trim();
+    s.supabaseToken = token || s.supabaseToken;
+    s.supabaseRefreshToken = refreshToken || s.supabaseRefreshToken;
     await Promise.all([
       DB.setSetting('supabaseUrl', s.supabaseUrl),
       DB.setSetting('supabaseKey', s.supabaseKey),
-      DB.setSetting('supabaseRoom', s.supabaseRoom)
+      DB.setSetting('supabaseEmail', s.supabaseEmail),
+      DB.setSetting('supabaseToken', s.supabaseToken),
+      DB.setSetting('supabaseRefreshToken', s.supabaseRefreshToken)
     ]);
     this.notify('settings_updated', s);
   }
 
-  async saveGitHubToken(token) {
-    this.state.settings.githubToken = token.trim();
-    await DB.setSetting('githubToken', this.state.settings.githubToken);
-    this.notify('settings_updated', this.state.settings);
-  }
-
-  async saveGitHubGistId(gistId) {
-    this.state.settings.githubGistId = gistId.trim();
-    await DB.setSetting('githubGistId', this.state.settings.githubGistId);
-    this.notify('settings_updated', this.state.settings);
-  }
-
-  async saveUserEmail(email) {
-    this.state.settings.userEmail = email;
-    await DB.setSetting('userEmail', email);
-    this.notify('settings_updated', this.state.settings);
+  clearSupabaseSession() {
+    const s = this.state.settings;
+    s.supabaseToken = '';
+    s.supabaseRefreshToken = '';
+    DB.setSetting('supabaseToken', '').catch(console.error);
+    DB.setSetting('supabaseRefreshToken', '').catch(console.error);
+    this.notify('settings_updated', s);
   }
 
   async setLastSyncTime(isoString) {
