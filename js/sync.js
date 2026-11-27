@@ -6,6 +6,7 @@
 
 import { store } from './store.js';
 import { GoogleService } from './google.js';
+import { GitHubService } from './github.js';
 import { DB } from './db.js';
 
 class SyncEngine {
@@ -43,17 +44,21 @@ class SyncEngine {
 
     // Periodic sync every 5 minutes if online and active
     setInterval(() => {
-      if (navigator.onLine && !this.isSyncing && GoogleService.isSignedIn()) {
+      if (navigator.onLine && !this.isSyncing && this.isConfigured()) {
         this.sync();
       }
     }, 5 * 60 * 1000);
 
     // Register debounced hook in store for local edits
     store.registerSyncHook(() => {
-      if (navigator.onLine && GoogleService.isSignedIn()) {
+      if (navigator.onLine && this.isConfigured()) {
         this.triggerDebouncedSync(4000); // 4-second debounce after edit
       }
     });
+  }
+
+  isConfigured() {
+    return GitHubService.isConfigured() || !!store.state.settings.googleClientId;
   }
 
   triggerDebouncedSync(delayMs = 3000) {
@@ -79,73 +84,74 @@ class SyncEngine {
       return;
     }
 
-    const clientId = store.state.settings.googleClientId;
-    if (!clientId) {
-      this.updateStatus('idle', 'Google Drive not configured');
+    // GitHub takes priority when configured; Google remains the fallback.
+    const useGitHub = GitHubService.isConfigured();
+    const useGoogle = !useGitHub && !!store.state.settings.googleClientId;
+    if (!useGitHub && !useGoogle) {
+      this.updateStatus('idle', 'Sync not configured');
       return;
     }
 
     try {
       this.isSyncing = true;
-      this.updateStatus('syncing', 'Connecting to Google Drive...');
-
-      // 1. Ensure token is valid
-      await GoogleService.getValidToken();
-
-      // 2. Locate or create MyDesk root folder
-      if (!this.folders.myDeskFolderId) {
-        this.folders.myDeskFolderId = await GoogleService.findOrCreateFolder('MyDesk');
-      }
-
-      // 3. Locate or create Backups folder
-      if (!this.folders.backupsFolderId) {
-        this.folders.backupsFolderId = await GoogleService.findOrCreateFolder('Backups', this.folders.myDeskFolderId);
-      }
-
-      // 4. Locate MyDesk_Data.json
-      let remoteFile = await GoogleService.findFile('MyDesk_Data.json', this.folders.myDeskFolderId);
+      this.updateStatus('syncing', useGitHub ? 'Connecting to GitHub...' : 'Connecting to Google Drive...');
 
       const localPackage = store.exportDataPackage();
-      const lastSyncTime = store.state.settings.lastSyncTime;
+      let remotePackage = null;
+      let writeRemote;
+      let isFirstSync = false;
 
-      if (!remoteFile) {
-        // First-time sync: Upload current local data to Drive
-        this.updateStatus('syncing', 'Uploading initial data to Google Drive...');
-        const createdFile = await GoogleService.createFile('MyDesk_Data.json', this.folders.myDeskFolderId, localPackage);
-        this.folders.dataFileId = createdFile.id;
+      if (useGitHub) {
+        if (!store.state.settings.githubGistId) {
+          const gistId = await GitHubService.createGist(localPackage);
+          await store.saveGitHubGistId(gistId);
+          isFirstSync = true;
+        } else {
+          remotePackage = await GitHubService.readGist();
+        }
+        writeRemote = (pkg) => GitHubService.writeGist(pkg);
+      } else {
+        await GoogleService.getValidToken();
 
-        // Create initial backup
-        await this.createRemoteBackup(localPackage);
+        if (!this.folders.myDeskFolderId) {
+          this.folders.myDeskFolderId = await GoogleService.findOrCreateFolder('MyDesk');
+        }
+        if (!this.folders.backupsFolderId) {
+          this.folders.backupsFolderId = await GoogleService.findOrCreateFolder('Backups', this.folders.myDeskFolderId);
+        }
 
-        const nowIso = new Date().toISOString();
-        await store.setLastSyncTime(nowIso);
-        this.updateStatus('synced', `Synced just now`);
+        const remoteFile = await GoogleService.findFile('MyDesk_Data.json', this.folders.myDeskFolderId);
+        if (!remoteFile) {
+          this.updateStatus('syncing', 'Uploading initial data to Google Drive...');
+          const createdFile = await GoogleService.createFile('MyDesk_Data.json', this.folders.myDeskFolderId, localPackage);
+          this.folders.dataFileId = createdFile.id;
+          await this.createRemoteBackup(localPackage);
+          isFirstSync = true;
+        } else {
+          this.folders.dataFileId = remoteFile.id;
+          this.updateStatus('syncing', 'Checking for remote updates...');
+          remotePackage = await GoogleService.readFileContent(remoteFile.id);
+        }
+        writeRemote = (pkg) => GoogleService.updateFileContent(this.folders.dataFileId, pkg);
+      }
+
+      if (isFirstSync) {
+        await store.setLastSyncTime(new Date().toISOString());
+        this.updateStatus('synced', 'Synced just now');
         return { success: true, message: 'First sync completed successfully' };
       }
 
-      this.folders.dataFileId = remoteFile.id;
-
-      // 5. Read remote data
-      this.updateStatus('syncing', 'Checking for remote updates...');
-      const remotePackage = await GoogleService.readFileContent(remoteFile.id);
-
-      // 6. Perform Safe Record-Level 3-Way Merge
-      const mergeResult = this.mergePackages(localPackage, remotePackage, lastSyncTime);
-
-      // Save merged result locally into Store and DB
+      // Safe record-level 3-way merge, then push the result back.
+      const mergeResult = this.mergePackages(localPackage, remotePackage, store.state.settings.lastSyncTime);
       await store.importDataPackage(mergeResult.mergedPackage);
 
-      // If changes occurred or remote was outdated, update Google Drive
       if (mergeResult.hasChanges || mergeResult.conflictCount > 0) {
-        this.updateStatus('syncing', 'Updating Google Drive...');
-        await GoogleService.updateFileContent(remoteFile.id, mergeResult.mergedPackage);
-
-        // Save backup snapshot in Drive
-        await this.createRemoteBackup(mergeResult.mergedPackage);
+        this.updateStatus('syncing', 'Uploading merged data...');
+        await writeRemote(mergeResult.mergedPackage);
+        if (useGoogle) await this.createRemoteBackup(mergeResult.mergedPackage);
       }
 
-      const nowIso = new Date().toISOString();
-      await store.setLastSyncTime(nowIso);
+      await store.setLastSyncTime(new Date().toISOString());
 
       let statusMsg = 'Synced just now';
       if (mergeResult.conflictCount > 0) {
@@ -165,8 +171,10 @@ class SyncEngine {
       };
     } catch (err) {
       console.error('Sync failed:', err);
-      const isAuthError = err.message?.includes('token') || err.message?.includes('401') || err.message?.includes('Session expired');
-      const errorMsg = isAuthError ? 'Google session expired. Please Reconnect.' : (err.message || 'Sync error');
+      const isAuthError = err.message?.includes('token') || err.message?.includes('401') || err.message?.includes('Session expired') || err.message?.includes('Bad credentials');
+      const errorMsg = isAuthError
+        ? (useGitHub ? 'GitHub token rejected. Check the token and its gist scope.' : 'Google session expired. Please Reconnect.')
+        : (err.message || 'Sync error');
       this.updateStatus('error', errorMsg);
       throw err;
     } finally {

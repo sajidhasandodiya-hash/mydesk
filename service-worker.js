@@ -1,5 +1,5 @@
 // MyDesk Service Worker - Offline Cache & PWA Support
-const CACHE_NAME = 'mydesk-cache-v1.0.0';
+const CACHE_NAME = 'mydesk-cache-v1.0.1';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -13,6 +13,7 @@ const ASSETS_TO_CACHE = [
   './js/db.js',
   './js/store.js',
   './js/google.js',
+  './js/github.js',
   './js/sync.js',
   './js/ui/dashboard.js',
   './js/ui/tasks.js',
@@ -57,7 +58,8 @@ self.addEventListener('fetch', (event) => {
   if (
     url.hostname.includes('googleapis.com') ||
     url.hostname.includes('accounts.google.com') ||
-    url.hostname.includes('googleusercontent.com')
+    url.hostname.includes('googleusercontent.com') ||
+    url.hostname === 'api.github.com'
   ) {
     return; // allow browser network request directly
   }

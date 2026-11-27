@@ -7,6 +7,7 @@
 
 import { store } from '../store.js';
 import { GoogleService } from '../google.js';
+import { GitHubService } from '../github.js';
 import { syncEngine } from '../sync.js';
 import { Modal, Toast } from './modal.js';
 
@@ -18,6 +19,7 @@ export const SettingsModule = {
     const currentOrigin = window.location.origin;
 
     const isConnected = GoogleService.isSignedIn();
+    const ghConnected = GitHubService.isConfigured();
     const user = GoogleService.getUser();
     const userEmail = user?.email || settings.userEmail || (isConnected ? 'Connected' : 'Not Connected');
 
@@ -29,18 +31,77 @@ export const SettingsModule = {
       <div class="view-header">
         <div>
           <h1 class="view-title">Settings</h1>
-          <p class="view-subtitle">Manage Google Drive sync, category tags, and data backups.</p>
+          <p class="view-subtitle">Manage cloud sync, category tags, and data backups.</p>
         </div>
       </div>
 
-      <!-- SECTION 1: GOOGLE CONNECTION -->
+      <!-- SECTION 1: GITHUB CONNECTION -->
+      <div class="card settings-section">
+        <div class="settings-section-header">
+          <div class="section-icon-badge">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2.2c-3.2.7-3.88-1.54-3.88-1.54-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.78 1.19 1.78 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.68 5.38-5.24 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"></path></svg>
+          </div>
+          <div>
+            <h2 class="section-title">1. GitHub Sync (Easy)</h2>
+            <p class="section-subtitle">Automatic sync between your laptop and phone using a private GitHub gist. No Google account needed.</p>
+          </div>
+        </div>
+
+        <div class="settings-content">
+          <div class="form-group">
+            <label class="form-label" for="github-token-input">GitHub Personal Access Token</label>
+            <div class="d-flex gap-2">
+              <input type="password" id="github-token-input" class="input flex-1 font-mono text-sm" placeholder="ghp_..." value="${this.escape(settings.githubToken)}" />
+              <button type="button" class="btn btn-secondary" id="save-github-token-btn">Save Token</button>
+            </div>
+            <small class="form-help">Create a token with only the <code>gist</code> checkbox. It stays in this browser only.</small>
+          </div>
+
+          <div class="form-group mt-3">
+            <label class="form-label" for="github-gist-input">Sync Gist ID</label>
+            <div class="d-flex gap-2">
+              <input type="text" id="github-gist-input" class="input flex-1 font-mono text-sm" placeholder="Leave blank — created automatically" value="${this.escape(settings.githubGistId)}" />
+              <button type="button" class="btn btn-secondary" id="save-github-gist-btn">Save ID</button>
+            </div>
+            <small class="form-help">On your first device leave this blank — Connect creates it. Copy the ID it shows and paste it on your other device.</small>
+          </div>
+
+          <div class="status-summary-box ${ghConnected ? 'status-box-connected' : 'status-box-disconnected'} mt-3">
+            <div class="status-indicator-dot ${ghConnected ? 'dot-active' : 'dot-inactive'}"></div>
+            <div class="status-summary-text">
+              <div class="status-main-label"><strong>Status:</strong> ${ghConnected ? 'GitHub sync active' : (settings.githubToken ? 'Gist ID needed' : 'Setup required')}</div>
+              <div class="status-sub-label">Last Sync: <strong>${formattedSyncTime}</strong></div>
+            </div>
+          </div>
+
+          <div class="btn-group mt-3 flex-wrap">
+            <button type="button" class="btn btn-primary" id="github-connect-btn">Connect GitHub</button>
+            <button type="button" class="btn btn-subtle" id="github-copy-gist-btn" ${settings.githubGistId ? '' : 'disabled'}>Copy Gist ID</button>
+          </div>
+
+          <details class="guide-details mt-4">
+            <summary class="guide-summary">How to get the token (2 minutes)</summary>
+            <div class="guide-body">
+              <ol class="guide-steps">
+                <li>Open <a href="https://github.com/settings/tokens" target="_blank" rel="noopener noreferrer">GitHub token settings</a> → <strong>Generate new token (classic)</strong>.</li>
+                <li>Note: <code>MyDesk Sync</code>. Tick only the <code>gist</code> checkbox → Generate token.</li>
+                <li>Copy the token (starts with <code>ghp_</code>) into the field above → <strong>Save Token</strong>.</li>
+                <li>Click <strong>Connect GitHub</strong>. The app creates the gist and shows its ID above — copy it.</li>
+                <li>On your other device, open the same MyDesk URL, paste the <strong>same token and gist ID</strong>, then click <strong>Connect GitHub</strong>.</li>
+              </ol>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- SECTION 2: GOOGLE CONNECTION -->
       <div class="card settings-section">
         <div class="settings-section-header">
           <div class="section-icon-badge">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path></svg>
           </div>
           <div>
-            <h2 class="section-title">1. Google Drive Cloud Sync</h2>
+            <h2 class="section-title">2. Google Drive Cloud Sync (Advanced)</h2>
             <p class="section-subtitle">Synchronize tasks, notes, files, and links automatically between your Windows PC and Android phone.</p>
           </div>
         </div>
@@ -157,7 +218,7 @@ export const SettingsModule = {
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
           </div>
           <div>
-            <h2 class="section-title">2. Category Manager</h2>
+            <h2 class="section-title">3. Category Manager</h2>
             <p class="section-subtitle">Categories are stored with persistent internal IDs and shared across tasks, files, links, projects, and notes.</p>
           </div>
         </div>
@@ -211,7 +272,7 @@ export const SettingsModule = {
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
           </div>
           <div>
-            <h2 class="section-title">3. Data & Backups</h2>
+            <h2 class="section-title">4. Data & Backups</h2>
             <p class="section-subtitle">Export manual JSON backups, restore files, or recover previous versions from Google Drive.</p>
           </div>
         </div>
@@ -263,6 +324,61 @@ export const SettingsModule = {
         setTimeout(() => copyBtn.textContent = 'Copy', 2000);
       };
     }
+
+    // GitHub sync controls
+    container.querySelector('#save-github-token-btn').onclick = async () => {
+      const val = container.querySelector('#github-token-input').value.trim();
+      await store.saveGitHubToken(val);
+      Toast.show(val ? 'GitHub token saved' : 'Token cleared', val ? 'success' : 'info');
+      this.render(container);
+    };
+
+    container.querySelector('#save-github-gist-btn').onclick = async () => {
+      const val = container.querySelector('#github-gist-input').value.trim();
+      await store.saveGitHubGistId(val);
+      Toast.show(val ? 'Gist ID saved' : 'Gist ID cleared', val ? 'success' : 'info');
+      this.render(container);
+    };
+
+    const ghConnectBtn = container.querySelector('#github-connect-btn');
+    ghConnectBtn.onclick = async () => {
+      const token = container.querySelector('#github-token-input').value.trim();
+      let gistId = container.querySelector('#github-gist-input').value.trim();
+      if (!token) {
+        Toast.show('Paste your GitHub token first', 'warning');
+        container.querySelector('#github-token-input').focus();
+        return;
+      }
+      try {
+        ghConnectBtn.disabled = true;
+        ghConnectBtn.textContent = 'Connecting...';
+        await GitHubService.verify(token);
+        await store.saveGitHubToken(token);
+        if (gistId && gistId !== settings.githubGistId) await store.saveGitHubGistId(gistId);
+        if (!gistId) {
+          gistId = await GitHubService.createGist(store.exportDataPackage());
+          await store.saveGitHubGistId(gistId);
+          Toast.show(`Connected! Gist ID: ${gistId} — copy it to your other device`, 'success');
+        } else {
+          Toast.show('Connected to GitHub sync', 'success');
+        }
+        await syncEngine.sync(true);
+        this.render(container);
+      } catch (err) {
+        Toast.show(`GitHub connection failed: ${err.message}`, 'error');
+      } finally {
+        ghConnectBtn.disabled = false;
+        ghConnectBtn.textContent = 'Connect GitHub';
+      }
+    };
+
+    const ghCopyBtn = container.querySelector('#github-copy-gist-btn');
+    ghCopyBtn.onclick = () => {
+      navigator.clipboard.writeText(settings.githubGistId).then(() => {
+        ghCopyBtn.textContent = 'Copied!';
+        setTimeout(() => ghCopyBtn.textContent = 'Copy Gist ID', 2000);
+      }).catch(() => Toast.show('Could not copy — select the ID and copy it manually', 'warning'));
+    };
 
     // Save Client ID
     container.querySelector('#save-client-id-btn').onclick = async () => {
@@ -358,9 +474,14 @@ export const SettingsModule = {
         try {
           testSyncBtn.disabled = true;
           testSyncBtn.textContent = 'Testing...';
-          const token = await GoogleService.getValidToken();
-          const folderId = await GoogleService.findOrCreateFolder('MyDesk');
-          Toast.show(`Connection OK! Found/Created MyDesk folder on Drive (ID: ${folderId.substring(0, 8)}...)`, 'success');
+          if (settings.githubToken) {
+            const login = await GitHubService.verify();
+            Toast.show(`Connection OK! GitHub user ${login}`, 'success');
+          } else {
+            const token = await GoogleService.getValidToken();
+            const folderId = await GoogleService.findOrCreateFolder('MyDesk');
+            Toast.show(`Connection OK! Found/Created MyDesk folder on Drive (ID: ${folderId.substring(0, 8)}...)`, 'success');
+          }
         } catch (err) {
           Toast.show(`Connection Test Failed: ${err.message}`, 'error');
         } finally {

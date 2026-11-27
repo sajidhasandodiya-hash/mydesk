@@ -5,6 +5,7 @@
 
 import { store } from './store.js';
 import { GoogleService } from './google.js';
+import { GitHubService } from './github.js';
 import { syncEngine } from './sync.js';
 import { Modal, Toast } from './ui/modal.js';
 import { DashboardView } from './ui/dashboard.js';
@@ -40,18 +41,18 @@ class AppController {
       if (installBtn) installBtn.classList.remove('hidden');
     });
 
-    // 5. Initialize Google Auth in background if Client ID is saved
+    // 5. Initialize sync in background if configured
     const clientId = store.state.settings.googleClientId;
     if (clientId) {
       GoogleService.init(clientId, (token, user) => {
         if (user?.email) store.saveUserEmail(user.email);
         this.updateSyncBadge();
-      }).then(() => {
-        // Attempt silent sync on initial load if online
-        if (navigator.onLine) {
-          syncEngine.sync().catch(err => console.log('Initial sync notice:', err.message));
-        }
       });
+    }
+    if (GitHubService.isConfigured() || clientId) {
+      if (navigator.onLine) {
+        syncEngine.sync().catch(err => console.log('Initial sync notice:', err.message));
+      }
     }
 
     // 6. Bind UI components

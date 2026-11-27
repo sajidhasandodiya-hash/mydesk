@@ -88,7 +88,21 @@ desk/
 
 ---
 
-### Step 2: Create your Google OAuth Client ID (3 Minutes)
+### Step 1b (Easiest): Sync with GitHub instead of Google
+
+Skip Steps 2–3 below if you use this. It takes about 2 minutes and needs no Google account.
+
+1. Open [github.com/settings/tokens](https://github.com/settings/tokens) → **Generate new token (classic)**.
+2. Note: `MyDesk Sync`. Tick **only `gist`** → Generate token → copy it (starts with `ghp_`).
+3. On your laptop, open MyDesk → **Settings → GitHub Sync** → paste the token → **Save Token** → **Connect GitHub**.
+4. The app creates a secret gist and shows its **Gist ID** — click **Copy Gist ID**.
+5. On your phone, open the same MyDesk URL → Settings → GitHub Sync → paste the **same token** and **same Gist ID** → **Save Token**, **Save ID**, **Connect GitHub**.
+
+Both devices now sync automatically after every edit. Your data lives in a secret gist readable only with your token.
+
+---
+
+### Step 2: Create your Google OAuth Client ID (3 Minutes) — alternative to Step 1b
 
 Google requires a **Client ID** so your browser can request permission to store `MyDesk_Data.json` in your Google Drive. A Client ID is **public**; it does not require any passwords or client secrets.
 

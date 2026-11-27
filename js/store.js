@@ -25,6 +25,8 @@ class AppStore {
       notes: [],
       settings: {
         googleClientId: '',
+        githubToken: '',
+        githubGistId: '',
         userEmail: '',
         lastSyncTime: null,
         autoSync: true,
@@ -86,10 +88,14 @@ class AppStore {
 
     // Load Settings
     const clientId = await DB.getSetting('googleClientId', '');
+    const githubToken = await DB.getSetting('githubToken', '');
+    const githubGistId = await DB.getSetting('githubGistId', '');
     const userEmail = await DB.getSetting('userEmail', '');
     const lastSyncTime = await DB.getSetting('lastSyncTime', null);
 
     this.state.settings.googleClientId = clientId || '';
+    this.state.settings.githubToken = githubToken || '';
+    this.state.settings.githubGistId = githubGistId || '';
     this.state.settings.userEmail = userEmail || '';
     this.state.settings.lastSyncTime = lastSyncTime || null;
 
@@ -587,6 +593,18 @@ class AppStore {
   async saveGoogleClientId(clientId) {
     this.state.settings.googleClientId = clientId.trim();
     await DB.setSetting('googleClientId', this.state.settings.googleClientId);
+    this.notify('settings_updated', this.state.settings);
+  }
+
+  async saveGitHubToken(token) {
+    this.state.settings.githubToken = token.trim();
+    await DB.setSetting('githubToken', this.state.settings.githubToken);
+    this.notify('settings_updated', this.state.settings);
+  }
+
+  async saveGitHubGistId(gistId) {
+    this.state.settings.githubGistId = gistId.trim();
+    await DB.setSetting('githubGistId', this.state.settings.githubGistId);
     this.notify('settings_updated', this.state.settings);
   }
 
