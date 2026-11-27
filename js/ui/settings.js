@@ -51,10 +51,10 @@ export const SettingsModule = {
           <div class="form-group">
             <label class="form-label" for="github-token-input">GitHub Personal Access Token</label>
             <div class="d-flex gap-2">
-              <input type="password" id="github-token-input" class="input flex-1 font-mono text-sm" placeholder="ghp_..." value="${this.escape(settings.githubToken)}" />
+              <input type="password" id="github-token-input" class="input flex-1 font-mono text-sm" placeholder="github_pat_..." value="${this.escape(settings.githubToken)}" />
               <button type="button" class="btn btn-secondary" id="save-github-token-btn">Save Token</button>
             </div>
-            <small class="form-help">Create a token with only the <code>gist</code> checkbox. It stays in this browser only.</small>
+            <small class="form-help">Use the pre-filled link below — no checkboxes to tick. The token stays in this browser only.</small>
           </div>
 
           <div class="form-group mt-3">
@@ -80,13 +80,12 @@ export const SettingsModule = {
           </div>
 
           <details class="guide-details mt-4">
-            <summary class="guide-summary">How to get the token (2 minutes)</summary>
+            <summary class="guide-summary">Get the token (30 seconds)</summary>
             <div class="guide-body">
               <ol class="guide-steps">
-                <li>Open <a href="https://github.com/settings/tokens" target="_blank" rel="noopener noreferrer">GitHub token settings</a> → <strong>Generate new token (classic)</strong>.</li>
-                <li>Note: <code>MyDesk Sync</code>. Tick only the <code>gist</code> checkbox → Generate token.</li>
-                <li>Copy the token (starts with <code>ghp_</code>) into the field above → <strong>Save Token</strong>.</li>
-                <li>Click <strong>Connect GitHub</strong>. The app creates the gist and shows its ID above — copy it.</li>
+                <li>Open <a href="https://github.com/settings/personal-access-tokens/new?name=MyDesk%20Sync&description=MyDesk%20private%20data%20sync&gists=write&expires_in=365" target="_blank" rel="noopener noreferrer">this pre-filled GitHub token link</a>. Everything is already selected.</li>
+                <li>Scroll down and click <strong>Generate token</strong>, then copy it (starts with <code>github_pat_</code>).</li>
+                <li>Paste it above → <strong>Save Token</strong> → <strong>Connect GitHub</strong>. The app creates the gist and shows its ID — copy it.</li>
                 <li>On your other device, open the same MyDesk URL, paste the <strong>same token and gist ID</strong>, then click <strong>Connect GitHub</strong>.</li>
               </ol>
             </div>

@@ -92,11 +92,10 @@ desk/
 
 Skip Steps 2–3 below if you use this. It takes about 2 minutes and needs no Google account.
 
-1. Open [github.com/settings/tokens](https://github.com/settings/tokens) → **Generate new token (classic)**.
-2. Note: `MyDesk Sync`. Tick **only `gist`** → Generate token → copy it (starts with `ghp_`).
-3. On your laptop, open MyDesk → **Settings → GitHub Sync** → paste the token → **Save Token** → **Connect GitHub**.
-4. The app creates a secret gist and shows its **Gist ID** — click **Copy Gist ID**.
-5. On your phone, open the same MyDesk URL → Settings → GitHub Sync → paste the **same token** and **same Gist ID** → **Save Token**, **Save ID**, **Connect GitHub**.
+1. Open [this pre-filled GitHub token link](https://github.com/settings/personal-access-tokens/new?name=MyDesk%20Sync&description=MyDesk%20private%20data%20sync&gists=write&expires_in=365). Everything is already selected — just click **Generate token** and copy it (starts with `github_pat_`).
+2. On your laptop, open MyDesk → **Settings → GitHub Sync** → paste the token → **Save Token** → **Connect GitHub**.
+3. The app creates a secret gist and shows its **Gist ID** — click **Copy Gist ID**.
+4. On your phone, open the same MyDesk URL → Settings → GitHub Sync → paste the **same token** and **same Gist ID** → **Save Token**, **Save ID**, **Connect GitHub**.
 
 Both devices now sync automatically after every edit. Your data lives in a secret gist readable only with your token.
 
